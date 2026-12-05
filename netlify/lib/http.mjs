@@ -6,7 +6,7 @@ export function json(body, { status = 200, cdnSeconds = 0, headers = {} } = {}) 
       ? {
           "Cache-Control": "public, max-age=60",
           // Netlify's CDN caches the response so repeat visitors don't
-          // trigger new upstream or Claude calls (cost + latency control).
+          // trigger new upstream feed requests (cost + latency control).
           "Netlify-CDN-Cache-Control": `public, s-maxage=${cdnSeconds}, stale-while-revalidate=${cdnSeconds}`,
         }
       : { "Cache-Control": "no-store" };

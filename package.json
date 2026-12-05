@@ -2,7 +2,7 @@
   "name": "samachar-ai",
   "version": "2.0.0",
   "private": true,
-  "description": "Voice-controlled news reader with AI briefings powered by Claude, deployed on Netlify.",
+  "description": "Voice-controlled live news reader with smart briefings, deployed on Netlify. No API keys needed.",
   "type": "module",
   "scripts": {
     "dev": "vite",

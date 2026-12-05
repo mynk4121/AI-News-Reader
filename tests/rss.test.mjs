@@ -56,3 +56,33 @@ test("respects the limit and tolerates bad input", () => {
 test("decodes numeric and named entities", () => {
   assert.equal(decodeEntities("a &lt; b &#38; c &#x41; &unknown;"), "a < b & c A &unknown;");
 });
+
+const ATOM = `<?xml version="1.0"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Atom feed</title>
+  <entry>
+    <title type="html">Gadget &amp;amp; review</title>
+    <link rel="alternate" type="text/html" href="https://example.com/atom-1"/>
+    <link rel="replies" href="https://example.com/comments"/>
+    <summary type="html">&lt;p&gt;Short &lt;b&gt;summary&lt;/b&gt;&lt;/p&gt;</summary>
+    <published>2026-12-05T08:00:00Z</published>
+    <content type="html">&lt;img src="https://example.com/pic.jpg"&gt;</content>
+  </entry>
+</feed>`;
+
+test("parses Atom entries", () => {
+  const [entry] = parseRss(ATOM, { source: "Example" });
+  assert.deepEqual(entry, {
+    title: "Gadget & review",
+    summary: "Short summary",
+    url: "https://example.com/atom-1",
+    image: "https://example.com/pic.jpg",
+    publishedAt: "2026-12-05T08:00:00.000Z",
+    source: "Example",
+  });
+});
+
+test("reads <media:content> images (NDTV style)", () => {
+  const xml = `<rss><channel><item><title>T</title><link>https://e.com/x</link><media:content url="https://e.com/i.jpg" medium="image"/></item></channel></rss>`;
+  assert.equal(parseRss(xml)[0].image, "https://e.com/i.jpg");
+});

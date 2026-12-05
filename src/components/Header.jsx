@@ -5,7 +5,7 @@ export default function Header({ voice, status, onListen, onStop }) {
         <img src="/favicon.svg" alt="" width="40" height="40" />
         <div>
           <h1>Samachar AI</h1>
-          <p className="tagline">Today's news, briefed by AI. Just ask.</p>
+          <p className="tagline">Live news from top outlets. Just ask.</p>
         </div>
       </div>
 

@@ -13,6 +13,7 @@ export function timeAgo(iso, now = Date.now()) {
 
 export default function NewsCard({ article, number, highlighted }) {
   const [imageFailed, setImageFailed] = useState(false);
+  const related = article.related ?? [];
 
   return (
     <article className={`card ${highlighted ? "card--highlight" : ""}`} id={`article-${number}`}>
@@ -34,6 +35,7 @@ export default function NewsCard({ article, number, highlighted }) {
           <span className="card-number" aria-label={`Article ${number}`}>
             {number}
           </span>
+          {related.length > 0 && <span className="card-badge">{related.length + 1} outlets</span>}
         </div>
         <div className="card-body">
           <h3>{article.title}</h3>
@@ -44,6 +46,19 @@ export default function NewsCard({ article, number, highlighted }) {
           </p>
         </div>
       </a>
+      {related.length > 0 && (
+        <p className="card-related">
+          Also on:{" "}
+          {related.map((r, i) => (
+            <span key={r.url}>
+              {i > 0 && ", "}
+              <a href={r.url} target="_blank" rel="noopener noreferrer" title={r.title}>
+                {r.source}
+              </a>
+            </span>
+          ))}
+        </p>
+      )}
     </article>
   );
 }

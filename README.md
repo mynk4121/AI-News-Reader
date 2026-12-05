@@ -1,6 +1,6 @@
 # Samachar AI 🗞️🎙️
 
-**A voice-controlled news reader that writes AI briefings of the day's headlines with Claude, served from serverless functions on Netlify.**
+**A voice-controlled live news reader. It merges free public feeds from several outlets, groups the same story across publishers, and builds a 60-second briefing of the biggest stories. No API keys needed.**
 
 [![Tests](https://github.com/mynk4121/AI-News-Reader/actions/workflows/test.yml/badge.svg)](https://github.com/mynk4121/AI-News-Reader/actions/workflows/test.yml)
 [![Netlify Status](https://img.shields.io/badge/deploy-Netlify-00C7B7?logo=netlify&logoColor=white)](#deploy-to-netlify)
@@ -13,10 +13,12 @@
 
 ## Features
 
-- **8 news categories:** Top stories, India, World, Business, Technology, Science, Health and Sport, from BBC News RSS feeds.
-- **AI briefing in 60 seconds:** Claude turns the headlines into a short, neutral summary. Every point links to its source articles.
-- **Hands-free voice control:** say *"show technology news"*, *"read the briefing"*, *"read headlines"*, *"open article three"* or *"stop"*. Uses the browser's built-in Web Speech API, so there are no extra keys or SDKs.
+- **Live news from several outlets:** BBC News, NDTV, Al Jazeera and NPR, across 8 categories (Top stories, India, World, Business, Technology, Science, Health, Sport).
+- **Cross-outlet story grouping:** when several publishers report the same story, it appears once, with an "Also on" list linking to each version.
+- **60-second briefing:** the biggest stories ranked by how many outlets cover them, plus trending topics. It's built from real headlines only, so it never invents anything.
+- **Hands-free voice control:** say *"show technology news"*, *"read the briefing"*, *"read headlines"*, *"open article three"* or *"stop"*. Uses the browser's built-in Web Speech API.
 - **Read aloud:** listen to the briefing or any article summary.
+- **No keys, no cost:** everything uses free public RSS feeds and browser APIs.
 - **Responsive and accessible:** keyboard-friendly, screen-reader labels, reduced-motion support.
 
 ## Architecture
@@ -25,32 +27,39 @@
 flowchart LR
     U[Browser<br/>React + Vite<br/>Web Speech API] -->|GET /api/news/:category| N[Netlify Function<br/>news]
     U -->|GET /api/briefing/:category| B[Netlify Function<br/>briefing]
-    N -->|RSS| F[(BBC News feeds)]
-    B -->|RSS| F
-    B -->|Messages API + tool use| C[Claude API]
+    N --> M[Merge + group stories<br/>text analysis]
+    B --> M
+    M -->|parallel RSS requests| F[(BBC · NDTV · Al Jazeera · NPR)]
     CDN[Netlify CDN cache] -.caches responses.- N
     CDN -.caches responses.- B
 ```
 
-The browser never talks to Claude directly. The API key lives only in the Netlify function's environment.
+## How the briefing works
 
-## Production engineering highlights
+The briefing is **extractive**: it ranks and links real headlines and never writes new text.
+
+1. **Tokenise** each headline: lowercase it, remove common words, and apply light stemming so that "elections" matches "election".
+2. **Group** headlines that share at least two distinctive words, using the overlap coefficient ≥ 0.5. This catches the same story told by different outlets.
+3. **Rank** stories by the number of different outlets covering them, then by group size and recency.
+4. **Trending topics** are the words that appear across the most separate stories.
+
+All of this lives in [`netlify/lib/text.mjs`](netlify/lib/text.mjs) and [`netlify/lib/briefing.mjs`](netlify/lib/briefing.mjs) and is covered by unit tests.
+
+## Engineering highlights
 
 | Concern | How it's handled |
 | --- | --- |
-| **Secrets** | `ANTHROPIC_API_KEY` exists only server-side; `.env` is git-ignored |
-| **Abuse and SSRF** | The server fetches articles itself from an allowlist of feeds; clients can't send arbitrary text to Claude or make the server fetch arbitrary URLs |
-| **Structured output** | Claude is required to call a `publish_briefing` tool with a JSON schema, so there's no fragile text parsing |
-| **Prompt injection** | Article text is escaped and marked as untrusted data; source links come from our feed data, never from model output; invalid citations are dropped |
-| **Reliability** | Retries with exponential backoff and jitter on 429/5xx/529, honoring `Retry-After`; per-attempt timeouts; a deadline that fits Netlify's 10s function limit |
-| **Failure handling** | `stop_reason` checks (`max_tokens`, `refusal`) and typed error codes; users get friendly messages while details go to the logs |
-| **Cost and latency** | Netlify CDN caches news for 10 min and briefings for 15 min, so each category costs at most a few Claude calls per hour however many people visit; uses the fast, low-cost Haiku model |
-| **Observability** | One structured JSON log line per briefing with latency and input/output tokens |
-| **Testing** | 34 tests with Node's built-in test runner (RSS parsing, retry logic, output validation, voice commands, end-to-end handlers), run in GitHub Actions |
+| **Resilience** | Each category fetches several feeds in parallel (`Promise.allSettled`). If one outlet is down, the others still load, and failures are logged |
+| **Reliability** | Retries with exponential backoff and jitter on 429/5xx, honoring `Retry-After`; per-request timeouts; an overall deadline that fits Netlify's function time limit |
+| **Security** | Feeds come from a fixed allowlist, so clients can't make the server fetch arbitrary URLs (SSRF). Only `http(s)` links are accepted. Security headers are set in `netlify.toml` |
+| **Performance and cost** | Netlify's CDN caches responses for 5–10 minutes, so feeds are fetched a few times an hour however many people visit. There are no paid APIs |
+| **Robust parsing** | A dependency-free parser for RSS 2.0 and Atom handles CDATA, HTML entities and several image formats |
+| **Observability** | Structured JSON logs with latency, story counts and failed sources |
+| **Testing** | 41 tests with Node's built-in test runner (parsing, retries, story grouping, ranking, voice commands, end-to-end handlers), run in GitHub Actions on every push |
 
 ## Tech stack
 
-React 18 · Vite · Netlify Functions (Node 22) · Claude API (Anthropic) · Web Speech API · GitHub Actions
+React 18 · Vite · Netlify Functions (Node 22) · Web Speech API · GitHub Actions
 
 ## Project structure
 
@@ -58,8 +67,14 @@ React 18 · Vite · Netlify Functions (Node 22) · Claude API (Anthropic) · Web
 ├── netlify/
 │   ├── functions/
 │   │   ├── news.mjs        # GET /api/news/:category
-│   │   └── briefing.mjs    # GET /api/briefing/:category (Claude)
-│   └── lib/                # Feeds allowlist, RSS parser, retry/HTTP helpers, briefing prompt + validation
+│   │   └── briefing.mjs    # GET /api/briefing/:category
+│   └── lib/
+│       ├── feeds.mjs       # Allowlist of outlets per category
+│       ├── rss.mjs         # RSS + Atom parser
+│       ├── news.mjs        # Parallel fetch, merge, de-duplicate
+│       ├── text.mjs        # Tokenising, story grouping, keywords
+│       ├── briefing.mjs    # Story ranking and briefing
+│       └── http.mjs        # Retries, backoff, JSON responses
 ├── src/
 │   ├── components/         # Header, CategoryTabs, NewsCard, BriefingPanel
 │   ├── hooks/useVoice.js   # Speech recognition + synthesis
@@ -77,13 +92,12 @@ Requires Node 20+ (22 recommended).
 git clone https://github.com/mynk4121/AI-News-Reader.git
 cd AI-News-Reader
 npm install
-cp .env.example .env          # then paste your Anthropic API key into .env
 
 npm install -g netlify-cli
 netlify dev                   # runs the app and the functions together at http://localhost:8888
 ```
 
-`npm run dev` starts only the frontend (without the API). Use `netlify dev` to get headlines and briefings.
+`npm run dev` starts only the frontend (without the API). Use `netlify dev` to get live headlines.
 
 Run the tests with:
 
@@ -94,18 +108,28 @@ npm test
 ## Deploy to Netlify
 
 1. Push this repo to GitHub.
-2. In Netlify, choose **Add new site → Import an existing project** and select this repository. `netlify.toml` already sets the build command (`npm run build`), the publish folder (`dist`) and the functions folder.
-3. Under **Site configuration → Environment variables**, add `ANTHROPIC_API_KEY` (get one at [console.anthropic.com](https://console.anthropic.com)). Optionally set `ANTHROPIC_MODEL`.
-4. Deploy. Without a key the app still works: headlines load and the briefing panel explains that AI briefings aren't set up.
+2. In Netlify, choose **Add new site → Import an existing project** and select this repository.
+3. Click **Deploy**. `netlify.toml` already sets the build command, publish folder and functions, and there are no environment variables to configure.
 
-Tip: set a monthly spend limit in the Anthropic Console. CDN caching keeps usage low, but a hard cap is good practice.
+## Adding a news source
+
+Add a feed to a category in [`netlify/lib/feeds.mjs`](netlify/lib/feeds.mjs):
+
+```js
+technology: {
+  label: "Technology",
+  sources: [BBC("news/technology/rss.xml"), NPR(1019), { name: "My Outlet", url: "https://example.com/feed.xml" }],
+},
+```
+
+RSS 2.0 and Atom feeds both work. Grouping and ranking pick the new source up automatically.
 
 ## Voice commands
 
 | Say | Does |
 | --- | --- |
 | "Show technology news" / "cricket" | Switch category |
-| "Read the briefing" / "business summary" | Generate and read the AI briefing |
+| "Read the briefing" / "business summary" | Build and read the briefing |
 | "Read headlines" | Read the top 5 headlines aloud |
 | "Open article three" | Open that article in a new tab |
 | "Read article two" | Read that article's summary |
@@ -116,13 +140,13 @@ Voice input works in Chrome, Edge and Safari. Firefox doesn't support speech rec
 
 ## Roadmap
 
-- [ ] More sources per category (The Hindu, Reuters) with de-duplication
-- [ ] Offline eval set to score briefing faithfulness in CI
-- [ ] Multilingual briefings (Hindi)
+- [ ] Source filter and search
+- [ ] Hindi feeds and a Hindi voice option
+- [ ] Bookmark stories for later (stored in the browser)
 
 ## Credits
 
-Headlines and summaries © BBC, from their public RSS feeds, with each card linking to the original article. Briefings are generated by Claude and may contain mistakes, so check the linked sources.
+Headlines and summaries belong to their publishers (BBC News, NDTV, Al Jazeera, NPR) and come from their public RSS feeds. Every story links to the original article.
 
 ## License
 

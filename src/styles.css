@@ -421,3 +421,78 @@ a:focus-visible {
     text-align: left;
   }
 }
+
+/* Briefing extras */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+}
+
+.chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(245 158 11 / 0.15);
+  color: #fcd34d;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.point-title {
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.point-title:hover {
+  text-decoration: underline;
+}
+
+.point-detail {
+  color: #cbd5e1;
+}
+
+.point-sources {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+/* Card extras */
+.card {
+  display: flex;
+  flex-direction: column;
+}
+
+.card-link {
+  flex: 1;
+}
+
+.card-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.card-related {
+  margin: 0;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.card-related a {
+  color: var(--ink);
+  font-weight: 600;
+}

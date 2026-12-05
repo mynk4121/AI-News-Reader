@@ -75,7 +75,7 @@ export default function App() {
           } else {
             void generateBriefing({ readAloud: true });
           }
-          setStatus("Writing your briefing…");
+          setStatus("Building your briefing…");
           break;
         case "readHeadlines":
           if (command.category && command.category !== category) {
@@ -180,7 +180,7 @@ export default function App() {
       </main>
 
       <footer className="footer">
-        Headlines from BBC News RSS. Briefings by Claude (Anthropic). Built by{" "}
+        Live headlines from BBC News, NDTV, Al Jazeera and NPR public RSS feeds. Built by{" "}
         <a href="https://github.com/mynk4121" target="_blank" rel="noopener noreferrer">
           mynk4121
         </a>
@@ -192,5 +192,5 @@ export default function App() {
 
 function briefingToSpeech(data) {
   if (!data) return "";
-  return [data.overview, ...data.points.map((p, i) => `Point ${i + 1}: ${p.text}`)].join(" ");
+  return [data.overview, ...data.points.map((p, i) => `Story ${i + 1}: ${p.text}.`)].join(" ");
 }
