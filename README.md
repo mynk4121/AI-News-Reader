@@ -50,7 +50,7 @@ The browser never talks to Claude directly. The API key lives only in the Netlif
 
 ## Tech stack
 
-React 18 · Vite · Netlify Functions (Node 20) · Claude API (Anthropic) · Web Speech API · GitHub Actions
+React 18 · Vite · Netlify Functions (Node 22) · Claude API (Anthropic) · Web Speech API · GitHub Actions
 
 ## Project structure
 
@@ -71,7 +71,7 @@ React 18 · Vite · Netlify Functions (Node 20) · Claude API (Anthropic) · Web
 
 ## Run locally
 
-Requires Node 20+.
+Requires Node 20+ (22 recommended).
 
 ```bash
 git clone https://github.com/mynk4121/AI-News-Reader.git
