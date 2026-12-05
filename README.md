@@ -153,6 +153,15 @@ Voice input works in Chrome, Edge and Safari. Firefox doesn't support speech rec
 
 Headlines and summaries belong to their publishers (BBC News, NDTV, Al Jazeera, NPR) and come from their public RSS feeds. Every story links to the original article.
 
+## Contributing
+
+Contributions are welcome, from new news sources to voice commands. See [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[good first issues](https://github.com/mynk4121/AI-News-Reader/labels/good%20first%20issue) to get started.
+
 ## License
 
 [MIT](LICENSE)
+
+---
+
+<p align="center"><strong>If Samachar AI helped you keep up with the news, a ⭐ helps others find it.</strong></p>
