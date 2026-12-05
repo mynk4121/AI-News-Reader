@@ -3,11 +3,16 @@
 **A voice-controlled live news reader. It merges free public feeds from several outlets, groups the same story across publishers, and builds a 60-second briefing of the biggest stories. No API keys needed.**
 
 [![Tests](https://github.com/mynk4121/AI-News-Reader/actions/workflows/test.yml/badge.svg)](https://github.com/mynk4121/AI-News-Reader/actions/workflows/test.yml)
-[![Netlify Status](https://img.shields.io/badge/deploy-Netlify-00C7B7?logo=netlify&logoColor=white)](#deploy-to-netlify)
+[![Live demo](https://img.shields.io/badge/live%20demo-samachar--ai.netlify.app-00C7B7?logo=netlify&logoColor=white)](https://samachar-ai.netlify.app)
 
-🔗 **Live demo:** _add your Netlify URL here after deploying_
+### 🔗 Live demo: [samachar-ai.netlify.app](https://samachar-ai.netlify.app)
 
-<!-- Add a screenshot or GIF after deploying: docs/screenshot.png -->
+<p align="center">
+  <a href="https://samachar-ai.netlify.app">
+    <img src="docs/demo.gif" alt="Samachar AI demo: a voice command switches to Technology news, then the quick briefing ranks the top stories by outlet coverage" width="900" />
+  </a>
+</p>
+<p align="center"><sub>Demo animation with sample data. Open the live site for today's real headlines.</sub></p>
 
 ---
 
